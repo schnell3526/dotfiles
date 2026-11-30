@@ -25,6 +25,7 @@ cask "google-chrome"
 cask "notion"
 cask "raycast"
 cask "slack"
+cask "thebrowsercompany-dia"
 cask "visual-studio-code"
 
 # App Store（mas。App Store にサインインしておく必要がある）
