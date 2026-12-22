@@ -25,6 +25,7 @@ git clone https://github.com/schnell3526/dotfiles ~/dotfiles
 | `config/mise/config.toml` | CLI ツールと言語ランタイム（mise で管理） |
 | `claude/settings.json` | Claude Code のユーザー設定（`~/.claude/settings.json`） |
 | `claude/CLAUDE.md` | Claude Code のグローバル指示（`~/.claude/CLAUDE.md`） |
+| `claude/mcp.json` | Claude Code のユーザー範囲 MCP サーバー定義。`setup.sh` が `claude` CLI で `~/.claude.json` に登録する（HTTP サーバーは登録後 `/mcp` で一度だけ OAuth 認証） |
 | `claude/skills/<名前>/SKILL.md` | Claude Code のグローバル skill。`~/.claude/skills/<名前>` にリンクされる |
 | `ghostty/config` | Ghostty（`~/Library/Application Support/com.mitchellh.ghostty/config`） |
 | `vscode/{settings,keybindings}.json` | VSCode のユーザー設定（VSCode 未インストールならスキップ） |
@@ -41,3 +42,4 @@ git clone https://github.com/schnell3526/dotfiles ~/dotfiles
 - `mise upgrade`: mise 管理のツールを更新（ツールを追加・更新したら `zsh ~/dotfiles/zsh/gen-completions.zsh` で補完を再生成）
 - `sheldon lock --update`: プラグイン更新
 - skill の追加: `~/dotfiles/claude/skills/<名前>/SKILL.md` を作って `./setup.sh --no-brew`（`~/.claude/skills` に直接作ったものは管理されないので、`mv` で dotfiles に移してから setup を流す）
+- MCP サーバーの追加: `~/dotfiles/claude/mcp.json` にエントリを追加して `./setup.sh --no-brew`（登録済みの名前はスキップされる。更新は `claude mcp remove <名前> -s user` してから setup）。HTTP サーバーは追加後 Claude Code の `/mcp` で OAuth 認証
