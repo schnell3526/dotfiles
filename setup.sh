@@ -59,6 +59,44 @@ for dst in "$HOME"/.claude/skills/*; do
     fi
 done
 
+# Claude Code のユーザー範囲 MCP サーバー (claude/mcp.json) を ~/.claude.json に登録する。
+# ~/.claude.json にはセッション履歴などの状態データも含まれるため丸ごとシンボリックリンクは
+# できず、claude CLI で定義だけ適用する。登録済みの名前はそのままスキップ（ローカルの変更を上書きしない）。
+# HTTP サーバーは登録後、Claude Code の /mcp で一度だけ OAuth 認証が必要。
+MCP_JSON="$DOTFILES/claude/mcp.json"
+if [[ -f "$MCP_JSON" ]]; then
+    if ! command -v claude >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+        echo "mcp: claude CLI か jq が無いため claude/mcp.json の登録をスキップします"
+    else
+        while IFS= read -r name; do
+            if claude mcp get "$name" >/dev/null 2>&1; then
+                echo "mcp: $name は登録済みのためスキップ"
+                continue
+            fi
+            args=()
+            while IFS= read -r arg; do
+                args+=("$arg")
+            done < <(jq -r --arg n "$name" '
+                .mcpServers[$n] as $s
+                | if ($s.type // "stdio") == "stdio" then
+                    ["-s", "user", $n]
+                    + (if ($s.env // {}) | length > 0 then ["--env"] + ([$s.env | to_entries[] | "\(.key)=\(.value)"]) else [] end)
+                    + ["--", $s.command] + ($s.args // [])
+                  else
+                    ["-s", "user", "--transport", $s.type, $n, $s.url]
+                    + (if ($s.headers // {}) | length > 0 then ["--header"] + ([$s.headers | to_entries[] | "\(.key): \(.value)"]) else [] end)
+                  end
+                | .[]' "$MCP_JSON")
+            if [[ ${#args[@]} -gt 0 ]]; then
+                claude mcp add "${args[@]}"
+                echo "mcp: $name を登録しました"
+            else
+                echo "mcp: $name の引数構築に失敗したためスキップ" >&2
+            fi
+        done < <(jq -r '.mcpServers // {} | keys[]' "$MCP_JSON")
+    fi
+fi
+
 if [[ "${1:-}" != "--no-brew" ]] && command -v brew >/dev/null 2>&1; then
     brew bundle --file="$DOTFILES/Brewfile"
 fi
